@@ -1,101 +1,62 @@
-
 function getBathValue() {
-    var uiBathrooms = document.getElementsByName("uiBathrooms");
-
-    for (var i = 0; i < uiBathrooms.length; i++) {
-        if (uiBathrooms[i].checked) {
-            return parseInt(uiBathrooms[i].value);
-        }
+  var uiBathrooms = document.getElementsByName("uiBathrooms");
+  for(var i in uiBathrooms) {
+    if(uiBathrooms[i].checked) {
+        return parseInt(i)+1;
     }
-
-    return -1;
+  }
+  return -1; // Invalid Value
 }
 
 function getBHKValue() {
-    var uiBHK = document.getElementsByName("uiBHK");
-
-    for (var i = 0; i < uiBHK.length; i++) {
-        if (uiBHK[i].checked) {
-            return parseInt(uiBHK[i].value);
-        }
+  var uiBHK = document.getElementsByName("uiBHK");
+  for(var i in uiBHK) {
+    if(uiBHK[i].checked) {
+        return parseInt(i)+1;
     }
-
-    return -1;
+  }
+  return -1; // Invalid Value
 }
 
 function onClickedEstimatePrice() {
-    console.log("Estimate price button clicked");
+  console.log("Estimate price button clicked");
+  var sqft = document.getElementById("uiSqft");
+  var bhk = getBHKValue();
+  var bathrooms = getBathValue();
+  var location = document.getElementById("uiLocations");
+  var estPrice = document.getElementById("uiEstimatedPrice");
 
-    var sqft = document.getElementById("uiSqft");
-    var bhk = getBHKValue();
-    var bathrooms = getBathValue();
-    var location = document.getElementById("uiLocations");
-    var estPrice = document.getElementById("uiEstimatedPrice");
+  // var url = "http://127.0.0.1:5000/predict_home_price"; //Use this if you are NOT using nginx which is first 7 tutorials
+  var url = "/api/predict_home_price"; // Use this if  you are using nginx. i.e tutorial 8 and onwards
 
-    // Validate inputs
-    if (!sqft.value || parseFloat(sqft.value) <= 0) {
-        alert("Please enter a valid square feet value");
-        return;
-    }
-
-    if (bhk === -1) {
-        alert("Please select BHK");
-        return;
-    }
-
-    if (bathrooms === -1) {
-        alert("Please select bathrooms");
-        return;
-    }
-
-    if (!location.value) {
-        alert("Please select a location");
-        return;
-    }
-
-    var url = "http://127.0.0.1:5000/predict_home_price";
-
-    $.post(url, {
-        total_sqft: parseFloat(sqft.value),
-        bhk: bhk,
-        bath: bathrooms,
-        location: location.value
-    })
-    .done(function(data) {
-        console.log(data);
-
-        estPrice.innerHTML =
-            "<h2>" + data.estimated_price + " Lakh</h2>";
-    })
-    .fail(function(xhr) {
-        console.error("Prediction error:", xhr.responseText);
-        alert("Unable to estimate price. Check Flask server.");
-    });
+  $.post(url, {
+      total_sqft: parseFloat(sqft.value),
+      bhk: bhk,
+      bath: bathrooms,
+      location: location.value
+  },function(data, status) {
+      console.log(data.estimated_price);
+      estPrice.innerHTML = "<h2>" + data.estimated_price.toString() + " Lakh</h2>";
+      console.log(status);
+  });
 }
 
 function onPageLoad() {
-    console.log("Page loaded");
-
-    var url = "http://127.0.0.1:5000/get_location_names";
-
-    $.get(url, function(data) {
-        console.log("Location data received:", data);
-
-        var uiLocations = $("#uiLocations");
-        uiLocations.empty();
-
-        uiLocations.append(
-            new Option("Select Location", "")
-        );
-
-        data.locations.forEach(function(location) {
-            uiLocations.append(new Option(location, location));
-        });
-
-    }).fail(function(xhr) {
-        console.error("Location loading error:", xhr.responseText);
-        alert("Unable to load locations. Check Flask server.");
-    });
+  console.log( "document loaded" );
+  // var url = "http://127.0.0.1:5000/get_location_names"; // Use this if you are NOT using nginx which is first 7 tutorials
+  var url = "/api/get_location_names"; // Use this if  you are using nginx. i.e tutorial 8 and onwards
+  $.get(url,function(data, status) {
+      console.log("got response for get_location_names request");
+      if(data) {
+          var locations = data.locations;
+          var uiLocations = document.getElementById("uiLocations");
+          $('#uiLocations').empty();
+          for(var i in locations) {
+              var opt = new Option(locations[i]);
+              $('#uiLocations').append(opt);
+          }
+      }
+  });
 }
 
 window.onload = onPageLoad;
